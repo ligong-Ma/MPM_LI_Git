@@ -1,0 +1,20 @@
+[
+{
+  "directory": "D:/Project/Git/MPM Git 1.0/build",
+  "command": "\"D:\\c tool\\mingw64\\bin\\g++.exe\"  @CMakeFiles/MPM_Couple_Git1.0.dir/includes_CXX.rsp  -fopenmp -g -std=gnu++23 -fopenmp -o CMakeFiles\\MPM_Couple_Git1.0.dir\\main.cpp.obj -c \"D:\\Project\\Git\\MPM Git 1.0\\main.cpp\"",
+  "file": "D:/Project/Git/MPM Git 1.0/main.cpp",
+  "output": "CMakeFiles/MPM_Couple_Git1.0.dir/main.cpp.obj"
+},
+{
+  "directory": "D:/Project/Git/MPM Git 1.0/build",
+  "command": "\"D:\\c tool\\mingw64\\bin\\g++.exe\"  @CMakeFiles/MPM_Couple_Git1.0.dir/includes_CXX.rsp  -fopenmp -g -std=gnu++23 -fopenmp -o CMakeFiles\\MPM_Couple_Git1.0.dir\\src\\Node.cpp.obj -c \"D:\\Project\\Git\\MPM Git 1.0\\src\\Node.cpp\"",
+  "file": "D:/Project/Git/MPM Git 1.0/src/Node.cpp",
+  "output": "CMakeFiles/MPM_Couple_Git1.0.dir/src/Node.cpp.obj"
+},
+{
+  "directory": "D:/Project/Git/MPM Git 1.0/build",
+  "command": "\"D:\\c tool\\mingw64\\bin\\g++.exe\"  @CMakeFiles/MPM_Couple_Git1.0.dir/includes_CXX.rsp  -fopenmp -g -std=gnu++23 -fopenmp -o CMakeFiles\\MPM_Couple_Git1.0.dir\\src\\Particle.cpp.obj -c \"D:\\Project\\Git\\MPM Git 1.0\\src\\Particle.cpp\"",
+  "file": "D:/Project/Git/MPM Git 1.0/src/Particle.cpp",
+  "output": "CMakeFiles/MPM_Couple_Git1.0.dir/src/Particle.cpp.obj"
+}
+]
