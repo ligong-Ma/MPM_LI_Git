@@ -13,14 +13,6 @@ using namespace MPM;
 using namespace MPM::Data;
 
 
-
-// ================================================================
-// MLS 边界点从属更新工具
-// 目的：替代原来的“边界点用节点速度独立积分”方法。
-// 初始化时，对每个 BC_Particle 找附近真实物质点并计算固定权重 W；
-// 每一步用 X_b = sum(W_p * X_p) 直接由真实物质点当前位置重构边界点。
-// 这里只使用 x-y 平面坐标计算二维 MLS 权重；z 坐标用相同权重重构。
-// ================================================================
 namespace BoundaryMLS {
     constexpr double singular_tol = 1.0e-12;
 
@@ -215,16 +207,15 @@ namespace BoundaryMLS {
 inline void Initialize_BC_MLS_Weights(const double support_radius_factor = 2.5,
                                       const int min_hosts = 6,
                                       const int max_hosts =10 ) {
-    if (Config::bc_particle_num <= 0 || bc_particleList == nullptr) return;
+    if (BC::bc_mps <= 0 || BC::bc_particles == nullptr) return;
     const double support_radius = support_radius_factor * Config::mesh_size;
     int mls_ok_count = 0;
     int mls_fallback_count = 0;
-    for (int i = 0; i < Config::bc_particle_num; ++i) {
-        BC_Particle& bp = bc_particleList[i];
+    for (int i = 0; i < BC::bc_mps; ++i) {
+        BC_Particle& bp = BC::bc_particles[i];
         bp.mls_host_ids = BoundaryMLS::find_hosts(bp, support_radius, min_hosts, max_hosts);
         bp.mls_weights.clear();
         bp.mls_initialized = false;
-
         bool ok = BoundaryMLS::compute_2d_weights(bp, bp.mls_host_ids, support_radius, bp.mls_weights);
         if (!ok) {
             double mean_x = 0.0, mean_y = 0.0;
@@ -240,6 +231,11 @@ inline void Initialize_BC_MLS_Weights(const double support_radius_factor = 2.5,
                 var_y += BoundaryMLS::sqr(particle_list[pid].Xp0[1] - mean_y);
             }
             const int direction = (var_x > var_y) ? 0 : 1;
+            if(direction){
+                bp.mls_back[0]=true;
+            }else{
+                bp.mls_back[1]=true;
+            }
             ok = BoundaryMLS::compute_1d_weights(bp, bp.mls_host_ids, support_radius, direction, bp.mls_weights);
             if (ok) ++mls_fallback_count;
         } else {
@@ -255,33 +251,10 @@ inline void Initialize_BC_MLS_Weights(const double support_radius_factor = 2.5,
               << ", 1D fallback=" << mls_fallback_count << std::endl;
 }
 
-inline void initBCParticles() {
-    Config::bc_particle_num = 2;
-    bc_particleList = new BC_Particle[Config::bc_particle_num];
-    bc_gaussiansList = new BC_Gaussian[Config::bc_particle_num - 1];
-    for (int i = 0; i < Config::bc_particle_num; i++) {
-        bc_particleList[i].Xp0[0] = bc_particleList[i].Xp[0] = 0.02*i;
-        bc_particleList[i].Xp0[1] = bc_particleList[i].Xp[1] = 1;
-        bc_particleList[i].Xp0[2] = bc_particleList[i].Xp[2] = 0.01;
-    }
-    Initialize_BC_MLS_Weights();
-}
-// inline void initBCParticles() {
-//     Config::bc_particle_num = 16;
-//     bc_particleList = new BC_Particle[Config::bc_particle_num];
-//     bc_gaussiansList = new BC_Gaussian[Config::bc_particle_num - 1];
-//     for (int i = 0; i < Config::bc_particle_num; i++) {
-//         bc_particleList[i].Xp0[0] = bc_particleList[i].Xp[0] =  0.2*i;
-//         bc_particleList[i].Xp0[1] = bc_particleList[i].Xp[1] = 10;
-//         bc_particleList[i].Xp0[2] = bc_particleList[i].Xp[2] = 0.1;
-//     }
-// }
-
 inline void Update_BC_Particles() {
 #pragma omp parallel for schedule(static)
-    for (int i = 0; i < Config::bc_particle_num; ++i) {
-        BC_Particle &bc_particle = bc_particleList[i];
-
+    for (int i = 0; i < BC::bc_mps; ++i) {
+        BC_Particle &bc_particle = BC::bc_particles[i];
         if (bc_particle.mls_initialized && !bc_particle.mls_host_ids.empty()) {
             double x = 0.0, y = 0.0, z = 0.0;
             for (int k = 0; k < static_cast<int>(bc_particle.mls_host_ids.size()); ++k) {
@@ -292,40 +265,34 @@ inline void Update_BC_Particles() {
                 y += w * mp.Xp[1];
                 z += w * mp.Xp[2];
             }
-            bc_particle.Xp[0] = i*0.02;
+            if(!bc_particle.mls_back[0])
+            bc_particle.Xp[0] = x;
+            if(!bc_particle.mls_back[1])
             bc_particle.Xp[1] = y;
             bc_particle.Xp[2] = z;
             bc_particle.disp[0] = bc_particle.Xp[0] - bc_particle.Xp0[0];
             bc_particle.disp[1] = bc_particle.Xp[1] - bc_particle.Xp0[1];
             bc_particle.disp[2] = bc_particle.Xp[2] - bc_particle.Xp0[2];
         }
-        //
-        // // 兼容旧逻辑：如果没有初始化 MLS 权重，则仍按原来的节点速度积分更新。
-        // double dvx(0), dvy(0), dvz(0);
-        // bc_particle.compute_lin_shape_deriv();
-        // // bc_particle.compute_gimp_shape_deriv();
-        // for (int n = 0; n < bc_particle.support_num; ++n) {
-        //     const Node *node = &nodeList[bc_particle.support_node_indices[n]];
-        //     if (const double mass = node->mass[0]; mass > Config::truncation_quality) {
-        //         dvx += bc_particle.shape[n] * node->mv[0][0] / mass;
-        //         dvy += bc_particle.shape[n] * node->mv[0][1] / mass;
-        //         dvz += bc_particle.shape[n] * node->mv[0][2] / mass;
-        //     }
-        // }
-        // bc_particle.disp[0] += dvx * Config::dt;
-        // bc_particle.disp[1] += dvy * Config::dt;
-        // bc_particle.disp[2] += dvz * Config::dt;
-        // bc_particle.Xp[0] = bc_particle.Xp0[0] + bc_particle.disp[0];
-        // bc_particle.Xp[1] = bc_particle.Xp0[1] + bc_particle.disp[1];
-        // bc_particle.Xp[2] = bc_particle.Xp0[2] + bc_particle.disp[2];
     }
 }
 inline void UpdateGaussianConditions(const int cur_step) {
 #pragma omp parallel for schedule(static)
-    for (int i = 0; i < Config::bc_particle_num - 1; ++i) {
-        auto &bc_gauss = bc_gaussiansList[i];
-        const auto &particle_pre_load = bc_particleList[i];
-        const auto &particle_post_load = bc_particleList[i + 1];
+    for (int i = 0; i < BC::bc_mps - 1; ++i) {
+        auto &bc_gauss = BC::bc_gaussians[i];
+        int line_num=0;
+        while(true){
+            int count=0;
+            for(int j=line_num;j<line_num+1;j++){
+                count+=BC::line_mp_nums[j]-1;
+            }
+            if(i<count){
+                break;
+            }
+            line_num++;
+        }
+        const auto &particle_pre_load = BC::bc_particles[i+line_num];
+        const auto &particle_post_load = BC::bc_particles[line_num+i+1];
         const auto x1 = particle_pre_load.Xp[0];
         const auto x2 = particle_post_load.Xp[0];
         const auto y1 = particle_pre_load.Xp[1];
@@ -337,30 +304,12 @@ inline void UpdateGaussianConditions(const int cur_step) {
         bc_gauss.Xp[2] = 0.5 * (z1 + z2);
         const double length = sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2) + (z1 - z2) * (z1 - z2));
         bc_gauss.weight = length * Poro::plane_strain_thickness;
-        // std::cout << "bc_gauss.weight = " << bc_gauss.weight << std::endl;
-        // bc_gauss.out_norm_dir[0] = -(y1 - y2) / length;
-        // bc_gauss.out_norm_dir[1] = (x2 - x1) / length;
-        bc_gauss.out_norm_dir[0] = 0.0;
-        bc_gauss.out_norm_dir[1] = 1.0;
+        bc_gauss.out_norm_dir[0] = -(y1 - y2) / length;
+        bc_gauss.out_norm_dir[1] = (x2 - x1) / length;
         bc_gauss.out_norm_dir[2] = 0.0;
+        bc_gauss.pore_pressure=particle_pre_load.pore_pressure;
+        bc_gauss.pressure=particle_pre_load.pressure;
     }
-}
-inline void initBC_Q_Nodes() {
-#pragma omp parallel for schedule(static)
-    for (int i = 0; i < Config::node_num; ++i) {
-        nodeList[i].prescribed_q_constrain[0]=true;
-        nodeList[i].prescribed_q_constrain[2]=true;
-        // if ((nodeList[i].coord[1])<5e-5)
-        //     nodeList[i].prescribed_q_constrain[1]=true;
-        if (nodeList[i].coord[1]<5e-5)
-            nodeList[i].prescribed_q_constrain[1]=true;
-        // if ((60-nodeList[i].coord[0])<5e-5)
-            // nodeList[i].prescribed_q_constrain[0]=true;
-        // // if (abs(10-nodeList[i].coord[1])<5e-5&&nodeList[i].coord[0]>3-5e-5)
-        // if (abs(10-nodeList[i].coord[1])<5e-5)
-        //     nodeList[i].prescribed_q_constrain[1]=true;
-    }
-
 }
 inline void BackMeshInitial(const int cur_step) {
     // 1. 重置背景网格节点
@@ -756,10 +705,9 @@ inline void assemble_pressure_boundary_integral_weak(const int cur_step) {
 
      double factor=cur_step*Config::dt>0.10?1.0:cur_step*Config::dt*10.0;
   factor=1.0;
-// const double factor=1.0;
 #pragma omp parallel for schedule(static)
-        for (int b = 0; b < Config::bc_particle_num-1; ++b) {
-            auto &bc_gaussian = bc_gaussiansList[b];
+        for (int b = 0; b <BC::bc_mps-1; ++b) {
+            auto &bc_gaussian = BC::bc_gaussians[b];
             bc_gaussian.compute_lin_shape_deriv();
             // bc_gaussian.compute_gimp_shape_deriv();
             double active_N_sum = 0.0;
@@ -781,8 +729,7 @@ inline void assemble_pressure_boundary_integral_weak(const int cur_step) {
                 if (node.mass[0] <= Config::truncation_quality) {
                     continue;
                 }
-                // const double N_eff = N / active_N_sum;
-                const double N_eff = N ;
+                const double N_eff = N / active_N_sum;
                 const double coeff = bc_gaussian.pressure * N_eff * bc_gaussian.weight;
 
 #pragma omp atomic
@@ -794,31 +741,36 @@ inline void assemble_pressure_boundary_integral_weak(const int cur_step) {
             }
         }
 }
-
-// inline void initPressParticles() {
-//     constexpr int marker_y_num = 6;
-//     constexpr int marker_z_num = 1;
-//     Config::poro_num = marker_y_num * marker_z_num;
-//     poroList = new PoroParticle[Config::poro_num];
-//     // const double x_right = Config::bs_conditions[1][0] + 1.0e-10;
-//     int id = 0;
-//     for (int j = 0; j < marker_y_num; ++j) {
-//             PoroParticle& bm = poroList[id++];
-//             bm.Xp0[0] = bm.Xp[0] = 0.6*j;
-//             bm.Xp0[1] = bm.Xp[1] = 10.0;
-//             bm.Xp0[2] = bm.Xp[2] = 0.5;
-//             bm.disp[0] = bm.disp[1] = bm.disp[2] = 0.0;
-//             // bm.pore_pressure_prescribed = 10000;
-//     }
-//     // const double x_left = Config::bs_conditions[0][0] - 1.0e-10;
-//     // for (int j = 0; j < marker_y_num; ++j) {
-//     //     const double y = y_min + (static_cast<double>(j) + 0.5) * dy;
-//     //     const double z = 0.5 * (z_min + z_max);
-//     //     PoroParticle& bm = poroList[id++];
-//     //     bm.Xp0[0] = bm.Xp[0] = x_left;
-//     //     bm.Xp0[1] = bm.Xp[1] = y;
-//     //     bm.Xp0[2] = bm.Xp[2] = z;
-//     //     bm.disp[0] = bm.disp[1] = bm.disp[2] = 0.0;
-//     //     bm.pore_pressure_prescribed = 0.0;
-//     // }
-// }
+inline void init_additional(){
+    std::ifstream fin("bc_params.dat");
+    if (!fin.is_open()) {
+        std::cout << "未读取边界物质点" << std::endl;
+        return;
+    }
+    int bc_mps;
+    fin>>BC::bc_lines;
+    fin>>BC::bc_mps;
+    BC::bc_particles=new BC_Particle[BC::bc_mps];
+    BC::bc_gaussians=new BC_Gaussian[BC::bc_mps-1];
+    BC::line_mp_nums=new int[BC::bc_mps];
+    double x1,x2,y1,y2,z1,z2;
+    double pressure=0.0;
+    double pore_pressure=0.0;
+    int count=0;
+    for(int i=0;i<BC::bc_lines;i++){
+        fin>>x1,fin>>y1,fin>>z1;
+        fin>>x2,fin>>y2,fin>>z2;
+        fin>>BC::line_mp_nums[i];
+        fin>>pressure;
+        fin>>pore_pressure;
+        for(int j=0;j<BC::line_mp_nums[i];j++){
+            auto & bc_mp=BC::bc_particles[count++];
+            bc_mp.Xp0[0]=bc_mp.Xp[0]=x1+(x2-x1)/(BC::line_mp_nums[i]-1)*j;
+            bc_mp.Xp0[1]=bc_mp.Xp[1]=y1+(y2-y1)/(BC::line_mp_nums[i]-1)*j;
+            bc_mp.Xp0[2]=bc_mp.Xp[2]=z1+(z2-z1)/(BC::line_mp_nums[i]-1)*j;
+            bc_mp.pressure=pressure;
+            bc_mp.pore_pressure=pore_pressure;
+        }
+    }
+    Initialize_BC_MLS_Weights();
+}

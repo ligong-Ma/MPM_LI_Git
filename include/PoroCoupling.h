@@ -53,10 +53,6 @@ inline void construct_node_Re_no_bc(int cur_step) {
             const Node *node = &nodeList[i];
             if (const double mass = node->mass[body_index]; mass > Config::truncation_quality) //认为m v等价
             {
-                // node->Re[body_index][0] -=1000*node->capacity * node->force[body_index][0];
-                // node->Re[body_index][1] -=1000/2116.666 * node->force[body_index][1];
-                // node->Re[body_index][2] -=1000/2116.666 * node->force[body_index][2];
-
                 node->Re[body_index][0] -= node->capacity[body_index] * 1000 * node->accel[body_index][0];
                 node->Re[body_index][1] -= node->capacity[body_index] * 1000 * node->accel[body_index][1];
                 node->Re[body_index][2] -= node->capacity[body_index] * 1000 * node->accel[body_index][2];
@@ -67,8 +63,8 @@ inline void construct_node_Re_no_bc(int cur_step) {
 
 inline void construct_node_Re_pore_bc() {
 #pragma omp parallel for schedule(static)
-    for (int b = 0; b < Config::bc_particle_num - 1; ++b) {
-        const auto &bc_gaussian = bc_gaussiansList[b];
+    for (int b = 0; b < BC::bc_mps - 1; ++b) {
+        const auto &bc_gaussian = BC::bc_gaussians[b];
         double active_N_sum = 0.0;
         for (int a = 0; a < bc_gaussian.support_num; ++a) {
             const int I = bc_gaussian.support_node_indices[a];
@@ -88,8 +84,7 @@ inline void construct_node_Re_pore_bc() {
             if (node.mass[0] <= Config::truncation_quality) {
                 continue;
             }
-            // const double N_eff = N / active_N_sum;
-            const double N_eff = N ;
+            const double N_eff = N / active_N_sum;
             const double coeff = bc_gaussian.pore_pressure * N_eff * bc_gaussian.weight;
 #pragma omp atomic
             node.Re[0][0] -= coeff * bc_gaussian.out_norm_dir[0];

@@ -11,11 +11,11 @@ public:
     double shape[18] = {};       //形函数
     int support_num=8;
 	double disp[3] = {};       //位移
-
-    // MLS 边界点从属更新：初始化时记录附近真实物质点编号和固定权重；
-    // 计算过程中 Xp 不再由节点速度积分，而由真实物质点当前位置重构。
+    double pore_pressure=0;//指定压
+	double pressure=200000;
     std::vector<int> mls_host_ids;
     std::vector<double> mls_weights;
+    bool mls_back[2]={false};
     bool mls_initialized = false;
 	void compute_lin_shape_deriv();
 	void compute_gimp_shape_deriv();

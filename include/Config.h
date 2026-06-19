@@ -39,9 +39,6 @@ namespace MPM::Constants {
     constexpr double small_def_factor = 0 ;//小变形系数
 }
 namespace MPM::Config {
-
-
-    inline int bc_particle_num=0;
     inline int shape_category;
     inline int mp_num;
     inline int body_num;
@@ -73,7 +70,7 @@ namespace MPM::Config {
     inline double mesh_size;
     //网格单元尺寸导数的二倍
     inline double mesh_size_inv_two;
-    inline double bs_conditions[6][5] = {};
+    inline double bs_conditions[6][8] = {};
 }
 namespace MPM::Contact {
     inline int contact_num;
@@ -83,7 +80,6 @@ namespace MPM::Contact {
 }
 namespace MPM::Output {
     inline std::ofstream tec("tecplot.dat");
-    inline std::ofstream bc_tec("bc_tecplot.dat");
     inline bool tec_bool;
     inline int tec_interval;
     inline int *curve_indices;
@@ -95,23 +91,18 @@ namespace MPM::Load {
     inline double **seismic_force_x;
     inline double **seismic_force_y;
     inline double **seismic_force_z;
-
     inline bool seismic_bool_x;
     inline bool seismic_bool_y;
     inline bool seismic_bool_z;
     inline bool body_force_bool;
     inline int body_force_steps;
     inline int conforce_num;
-
-
-
 }
 
 namespace MPM::Poro {
     inline bool enabled = false;
     inline bool use_gravity = true;
     inline bool use_skeleton_acceleration = true;
-
     inline double plane_strain_thickness = 1.0;
     inline double fluid_density = 1000.0;
     inline double fluid_unit_weight = 10000;
@@ -127,7 +118,11 @@ namespace MPM::Data {
     inline double **Matpar = nullptr;
     inline Node *nodeList = nullptr;
     inline Mesh *meshList = nullptr;
-
-    inline BC_Particle *bc_particleList = nullptr;
-    inline BC_Gaussian *bc_gaussiansList = nullptr;
+}
+namespace MPM::BC{
+    inline int  bc_lines=0;
+    inline int* line_mp_nums;
+    inline int bc_mps=0;
+    inline BC_Particle  * bc_particles;
+    inline BC_Gaussian  * bc_gaussians;
 }

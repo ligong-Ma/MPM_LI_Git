@@ -261,37 +261,53 @@ inline void setBackgroundMesh() {
                     if (static_cast<int>(Config::bs_conditions[0][2]) == 1) nodeList[k2].constrain[0] = true;
                     if (static_cast<int>(Config::bs_conditions[0][3]) == 1) nodeList[k2].constrain[1] = true;
                     if (static_cast<int>(Config::bs_conditions[0][4]) == 1) nodeList[k2].constrain[2] = true;
+                    if(static_cast<int>(Config::bs_conditions[0][5]==1)) nodeList[k2].prescribed_q_constrain[0]=true;
+                    if(static_cast<int>(Config::bs_conditions[0][6]==1)) nodeList[k2].prescribed_q_constrain[1]=true;
+                    if(static_cast<int>(Config::bs_conditions[0][7]==1)) nodeList[k2].prescribed_q_constrain[2]=true;
                 }
                 if (Config::bs_conditions[1][0] - nodeList[k2].coord[0] <= Config::bs_conditions[1][1]) {
                     if (static_cast<int>(Config::bs_conditions[1][2]) == 1) nodeList[k2].constrain[0] = true;
                     if (static_cast<int>(Config::bs_conditions[1][3]) == 1) nodeList[k2].constrain[1] = true;
                     if (static_cast<int>(Config::bs_conditions[1][4]) == 1) nodeList[k2].constrain[2] = true;
+                    if(static_cast<int>(Config::bs_conditions[1][5]==1)) nodeList[k2].prescribed_q_constrain[0]=true;
+                    if(static_cast<int>(Config::bs_conditions[1][6]==1)) nodeList[k2].prescribed_q_constrain[1]=true;
+                    if(static_cast<int>(Config::bs_conditions[1][7]==1)) nodeList[k2].prescribed_q_constrain[2]=true;
                 }
                 if (nodeList[k2].coord[1] - Config::bs_conditions[2][0] <= Config::bs_conditions[2][1]) {
                     if (static_cast<int>(Config::bs_conditions[2][2]) == 1) nodeList[k2].constrain[0] = true;
                     if (static_cast<int>(Config::bs_conditions[2][3]) == 1) nodeList[k2].constrain[1] = true;
                     if (static_cast<int>(Config::bs_conditions[2][4]) == 1) nodeList[k2].constrain[2] = true;
+                    if(static_cast<int>(Config::bs_conditions[2][5]==1)) nodeList[k2].prescribed_q_constrain[0]=true;
+                    if(static_cast<int>(Config::bs_conditions[2][6]==1)) nodeList[k2].prescribed_q_constrain[1]=true;
+                    if(static_cast<int>(Config::bs_conditions[2][7]==1)) nodeList[k2].prescribed_q_constrain[2]=true;
+                    
                 }
                 if (Config::bs_conditions[3][0] - nodeList[k2].coord[1] <= Config::bs_conditions[3][1]) {
                     if (static_cast<int>(Config::bs_conditions[3][2]) == 1) nodeList[k2].constrain[0] = true;
                     if (static_cast<int>(Config::bs_conditions[3][3]) == 1) nodeList[k2].constrain[1] = true;
                     if (static_cast<int>(Config::bs_conditions[3][4]) == 1) nodeList[k2].constrain[2] = true;
+                    if(static_cast<int>(Config::bs_conditions[3][5]==1)) nodeList[k2].prescribed_q_constrain[0]=true;
+                    if(static_cast<int>(Config::bs_conditions[3][6]==1)) nodeList[k2].prescribed_q_constrain[1]=true;
+                    if(static_cast<int>(Config::bs_conditions[3][7]==1)) nodeList[k2].prescribed_q_constrain[2]=true;
                 }
                 if (nodeList[k2].coord[2] - Config::bs_conditions[4][0] <= Config::bs_conditions[4][1]) {
                     if (static_cast<int>(Config::bs_conditions[4][2]) == 1) nodeList[k2].constrain[0] = true;
                     if (static_cast<int>(Config::bs_conditions[4][3]) == 1) nodeList[k2].constrain[1] = true;
                     if (static_cast<int>(Config::bs_conditions[4][4]) == 1) nodeList[k2].constrain[2] = true;
+                    if(static_cast<int>(Config::bs_conditions[4][5]==1)) nodeList[k2].prescribed_q_constrain[0]=true;
+                    if(static_cast<int>(Config::bs_conditions[4][6]==1)) nodeList[k2].prescribed_q_constrain[1]=true;
+                    if(static_cast<int>(Config::bs_conditions[4][7]==1)) nodeList[k2].prescribed_q_constrain[2]=true;
                 }
                 if (Config::bs_conditions[5][0] - nodeList[k2].coord[2] <= Config::bs_conditions[5][1]) {
                     if (static_cast<int>(Config::bs_conditions[5][2]) == 1) nodeList[k2].constrain[0] = true;
                     if (static_cast<int>(Config::bs_conditions[5][3]) == 1) nodeList[k2].constrain[1] = true;
                     if (static_cast<int>(Config::bs_conditions[5][4]) == 1) nodeList[k2].constrain[2] = true;
+                    if(static_cast<int>(Config::bs_conditions[5][5]==1)) nodeList[k2].prescribed_q_constrain[0]=true;
+                    if(static_cast<int>(Config::bs_conditions[5][6]==1)) nodeList[k2].prescribed_q_constrain[1]=true;
+                    if(static_cast<int>(Config::bs_conditions[5][7]==1)) nodeList[k2].prescribed_q_constrain[2]=true;
                 }
-                // nodeList[k2].constrain[1] = true;
-                // nodeList[k2].constrain[2] = true;
             }
 }
-
 inline void inputFunction() {
     dynamicInput();
     particleInput();

@@ -23,19 +23,11 @@ inline void OutputSet() {
     if (!Output::tec.is_open()) {
         throw std::runtime_error("Failed to open tecplot.dat for writing");
     }
-    // if (!Output::bc_tec.is_open()) {
-    //     throw std::runtime_error("Failed to open bc_tecplot.dat for writing");
-    // }
-
     Output::tec << std::format(
         "TITLE = ***MPM saturated porous medium***\n"
         "VARIABLES=\"X\", \"Y\", \"Z\", \"mat\", \"effect\", \"p\", "
         "\"sxx_eff\", \"syy_eff\", \"sxy_eff\", \"sxx_total\", \"syy_total\"\n"
     );
-    // Output::bc_tec << std::format(
-    //     "TITLE = ***MPM saturated porous medium***\n"
-    //     "VARIABLES=\"X\", \"Y\", \"z\"\n"
-    // );
 
     for (int i = 0; i < Output::curve_num; ++i) {
         const std::string filename = std::format("shicheng_{}.dat", Output::curve_indices[i]);
@@ -102,8 +94,8 @@ inline void TecAndCurve(
                 mp.stress[0] - pore_term,
                 mp.stress[1] - pore_term);
         }
-        for (int i = 0; i < Config::bc_particle_num; ++i) {
-            const BC_Particle& mp = bc_particleList[i];
+        for (int i = 0; i < BC::bc_mps ; i++) {
+            const BC_Particle& mp = BC::bc_particles[i];
             write_fmt(
                 Output::tec,
                 "{:12.5f}   {:12.5f}    {:12.5f}  "
